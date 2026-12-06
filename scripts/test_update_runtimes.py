@@ -298,6 +298,62 @@ def test_verify_single_default():
     assert any("2 selected" in e for e in errs)
 
 
+# ---------------------------------------------------------------- catalog signing (spec 007)
+
+def _test_key():
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    return Ed25519PrivateKey.generate()
+
+
+def test_sign_verify_roundtrip():
+    k, other = _test_key(), _test_key()
+    data = b'{"a": 1}\n'
+    sig = u.sign_bytes(data, k)
+    pub = u.public_key_line(k)
+    assert len(pub) == 56 and pub.startswith("RW")
+    assert u.verify_sig(data, sig, pub)
+    assert u.verify_sig(data, sig.replace("\n", "\r\n"), pub)  # CRLF-tolerant reader
+    assert not u.verify_sig(data + b" ", sig, pub)  # modified bytes
+    assert not u.verify_sig(data, sig, u.public_key_line(other))  # other key
+    assert not u.verify_sig(data, "", pub)
+    tampered = sig.replace("prehashed", "prehashed2")  # trusted comment is covered
+    assert not u.verify_sig(data, tampered, pub)
+
+
+def test_write_manifest_signs_exact_bytes():
+    k = _test_key()
+    data, nl = u.load_manifest(MANIFEST)
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "runtime-config.json"
+        u.write_manifest(p, data, nl, k)
+        assert p.read_bytes() == u.dump_manifest(data, nl)
+        assert u.verify_sig(p.read_bytes(), Path(str(p) + ".minisig").read_text(), u.public_key_line(k))
+
+
+def test_canonical_catalog_is_signed_by_app_key():
+    assert u.check_signature(MANIFEST) is None, u.check_signature(MANIFEST)
+    assert b"\r\n" not in MANIFEST.read_bytes()  # LF, so git can't rewrite signed bytes
+
+
+def test_missing_key_fails_before_download():
+    import os
+    saved, calls = os.environ.get(u.KEY_ENV), []
+    orig = u.fetch_candidate
+    u.fetch_candidate = lambda *a, **kw: calls.append(a)
+    try:
+        os.environ[u.KEY_ENV] = str(Path(tempfile.gettempdir()) / "no-such-campp-key.pem")
+        cand = {"status": "patch", "component": "composer", "line": "2"}
+        rc = u.apply(Path(tempfile.gettempdir()) / "never-written.json", {"binaries": {}}, "\n", [cand])
+    finally:
+        u.fetch_candidate = orig
+        if saved is None:
+            os.environ.pop(u.KEY_ENV, None)
+        else:
+            os.environ[u.KEY_ENV] = saved
+    assert rc == 1 and not calls
+    assert not (Path(tempfile.gettempdir()) / "never-written.json").exists()
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

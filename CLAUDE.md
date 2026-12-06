@@ -3,7 +3,7 @@
 How to add a new runtime version to CAMPP end-to-end. Two things get touched:
 
 1. **This repo** (`KarnYong/campp-runtime-binaries`) — hosts the binaries some components mirror (via GitHub Releases).
-2. **`campp/src-tauri/runtime-config.json`** — the manifest CAMPP reads to know what to download + verify.
+2. **`runtime-config.json`** (this repo's root, + `runtime-config.json.minisig`) — the signed catalog CAMPP fetches at startup to know what to download + verify (spec 007). Pushing both to `main` updates every install; no CAMPP release needed. `campp/src-tauri/runtime-config.json` is only the bundled offline fallback, synced with `--sync-bundle`.
 
 CAMPP downloads a runtime, computes its SHA-256, and **refuses to run if it doesn't match** the checksum in the config. So the whole job is: get the right file, get its *real* SHA-256, point the config at it.
 
@@ -93,7 +93,7 @@ gh release view <tag> --repo KarnYong/campp-runtime-binaries --json assets --jq 
 
 ## `runtime-config.json` structure
 
-Lives in `campp/src-tauri/runtime-config.json`. Each component has a `versions` array. A version entry:
+Lives at this repo's root (canonical, signed); `campp/src-tauri/runtime-config.json` is a copy. Each component has a `versions` array. A version entry:
 
 ```json
 {
@@ -119,7 +119,23 @@ Rules:
 - **Single-file components** (phpMyAdmin, Adminer) use flat `"checksum"` + `"url"` instead of the `checksums`/`urls` maps.
 - **`selected`:** keep exactly one `true` per component. Adding a new version → leave it `false` unless you intend to change the default. (Caddy is the exception where the newest patch is promoted to the selected "Latest".)
 - Adding a version = **append** an entry, don't disturb existing defaults.
+- **`min_app_version`** (optional, `X.Y.Z`): older CAMPP builds hide the entry. Use it for a runtime that needs new app code (e.g. a new DB major). A breaking format change goes to a new file (`runtime-config-v2.json`), never into v1.
 - **Fallback:** mirrored entries keep the original upstream URL in `fallback_urls` (same platform keys) or `fallback_url` (single-file). The app tries the mirror first and the fallback on any failure; both must match the same checksum. The script writes these automatically; `--mirror-existing` moves pre-existing upstream entries onto the mirror once.
+
+---
+
+## Signing and publishing the catalog (spec 007)
+
+The app only uses an online/cached catalog whose minisign signature verifies against `PUBLIC_KEY` in `campp/src-tauri/src/runtime/catalog.rs`.
+
+- **Key**: `~/.campp-catalog/catalog-key.pem` (Ed25519 PEM; override with `CAMPP_CATALOG_KEY`, password via `CAMPP_CATALOG_KEY_PASSWORD` or prompt). Never commit it. Back it up: losing it means a CAMPP release with a new public key.
+- `--gen-key`: create the key once (refuses to overwrite) and print the public key to embed.
+- `--apply` / `--mirror-existing`: load the key **before** any download (missing key = exit 1, nothing written), then write the catalog and its signature together.
+- `--sign`: re-sign after a hand edit. `--verify` fails on a missing/bad signature.
+- **Publish**: commit `runtime-config.json` **and** `runtime-config.json.minisig` in one commit, push `main`. Installs pick it up on next start (raw GitHub CDN caches ~5 min).
+- **Before a CAMPP release**: `python scripts/update_runtimes.py --sync-bundle` (verifies, then copies the catalog into the app), commit in `campp/`.
+- **Line endings**: the catalog is LF and `.gitattributes` marks it `-text`, so git can't rewrite the signed bytes. Keep it that way.
+- Needs the `cryptography` Python package (signing only).
 
 ---
 

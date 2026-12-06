@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""Check upstream for newer CAMPP runtimes and (optionally) apply them to runtime-config.json.
+"""Check upstream for newer CAMPP runtimes and (optionally) apply them to the signed runtime catalog.
 
     python scripts/update_runtimes.py                     # check-only report (default, changes nothing)
     python scripts/update_runtimes.py --apply [--only php,mysql] [--yes]
     python scripts/update_runtimes.py --verify [--deep]
     python scripts/update_runtimes.py --mirror-existing [--only postgresql] [--yes]   # one-time, see mirror_existing()
+    python scripts/update_runtimes.py --gen-key | --sign | --sync-bundle             # catalog key / re-sign / copy into app
 
 Exit codes: 0 ok, 1 something failed, 2 usage / unreadable manifest.
 Rules this follows: campp-runtime-binaries/CLAUDE.md. Contract: specs/001-runtime-update-checker/contracts/cli.md.
-Stdlib only; needs `gh` (authenticated) and `git` on PATH.
+Catalog: runtime-config.json at this repo's root + runtime-config.json.minisig (spec 007,
+specs/007-online-runtime-catalog/contracts/update-tool.md); every write re-signs it.
+Stdlib, plus `cryptography` for signing; needs `gh` (authenticated) and `git` on PATH.
 """
 import argparse
 import functools
@@ -29,7 +32,7 @@ UA = "Mozilla/5.0"
 REPO = "KarnYong/campp-runtime-binaries"
 MIRROR_PREFIX = f"https://github.com/{REPO}/releases/download/"
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
-DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "campp" / "src-tauri" / "runtime-config.json"
+DEFAULT_CONFIG = Path(__file__).resolve().parents[1] / "runtime-config.json"  # canonical catalog (spec 007)
 
 
 class NotListed(Exception):
@@ -118,6 +121,162 @@ def load_manifest(path):
 
 def dump_manifest(data, nl):
     return (json.dumps(data, indent=2, ensure_ascii=False) + "\n").replace("\n", nl).encode("utf-8")
+
+
+def write_manifest(path, data, nl, key):
+    """Atomic write of the manifest, then its signature over the exact bytes written (spec 007)."""
+    raw = dump_manifest(data, nl)
+    tmp_path = Path(path).with_suffix(".json.tmp")
+    tmp_path.write_bytes(raw)
+    os.replace(tmp_path, path)
+    write_signature(path, raw, key)
+    print(f"  written + signed {path}")
+
+
+# ---------------------------------------------------------------- catalog signing (spec 007)
+# minisign format, prehashed ("ED"): sig = Ed25519(sk, BLAKE2b-512(file)),
+# global = Ed25519(sk, sig || trusted comment). The app verifies with minisign-verify.
+
+KEY_ENV, KEY_PASSWORD_ENV = "CAMPP_CATALOG_KEY", "CAMPP_CATALOG_KEY_PASSWORD"
+APP_CATALOG_RS = Path(__file__).resolve().parents[2] / "campp" / "src-tauri" / "src" / "runtime" / "catalog.rs"
+BUNDLED_CONFIG = Path(__file__).resolve().parents[2] / "campp" / "src-tauri" / "runtime-config.json"
+
+
+def key_path():
+    return Path(os.environ.get(KEY_ENV) or Path.home() / ".campp-catalog" / "catalog-key.pem")
+
+
+def _key_password(prompt):
+    pw = os.environ.get(KEY_PASSWORD_ENV)
+    if pw is None:
+        import getpass
+        pw = getpass.getpass(prompt)
+    return pw.encode() if pw else None
+
+
+def load_signing_key(path=None):
+    """Ed25519 private key from PEM; raises RuntimeError with a clear reason."""
+    path = Path(path) if path else key_path()
+    try:
+        from cryptography.hazmat.primitives import serialization
+    except ImportError:
+        raise RuntimeError("signing needs the 'cryptography' package: pip install cryptography")
+    if not path.is_file():
+        raise RuntimeError(f"signing key not found: {path} (set {KEY_ENV} or run --gen-key)")
+    pem = path.read_bytes()
+    try:
+        key = serialization.load_pem_private_key(pem, password=None)
+    except TypeError:  # encrypted
+        key = serialization.load_pem_private_key(pem, password=_key_password(f"password for {path}: "))
+    except ValueError as ex:
+        raise RuntimeError(f"cannot read signing key {path}: {ex}")
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    if not isinstance(key, Ed25519PrivateKey):
+        raise RuntimeError(f"{path} is not an Ed25519 key")
+    return key
+
+
+def _raw_public(key):
+    from cryptography.hazmat.primitives import serialization
+    return key.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
+
+
+def _keynum(pk_raw):
+    return hashlib.blake2b(pk_raw, digest_size=64).digest()[:8]
+
+
+def public_key_line(key):
+    """minisign public key line: base64("Ed" || keynum || pk)."""
+    import base64
+    pk = _raw_public(key)
+    return base64.b64encode(b"Ed" + _keynum(pk) + pk).decode()
+
+
+def sign_bytes(data, key, file_name="runtime-config.json"):
+    import base64
+    keynum = _keynum(_raw_public(key))
+    sig = key.sign(hashlib.blake2b(data, digest_size=64).digest())
+    trusted = f"timestamp:{int(time.time())}\tfile:{file_name}\tprehashed"
+    glob = key.sign(sig + trusted.encode())
+    return (f"untrusted comment: signature from campp catalog key\n"
+            f"{base64.b64encode(b'ED' + keynum + sig).decode()}\n"
+            f"trusted comment: {trusted}\n"
+            f"{base64.b64encode(glob).decode()}\n")
+
+
+def verify_sig(data, sig_text, pubkey_line):
+    """True if sig_text is a valid prehashed minisign signature of data by pubkey_line."""
+    import base64
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    try:
+        pkb = base64.b64decode(pubkey_line.strip(), validate=True)
+        lines = [l.rstrip("\r") for l in sig_text.splitlines()]
+        b1 = base64.b64decode(lines[1], validate=True)
+        trusted = lines[2]
+        glob = base64.b64decode(lines[3], validate=True)
+    except Exception:
+        return False
+    if (len(pkb) != 42 or len(b1) != 74 or len(glob) != 64 or b1[:2] != b"ED"
+            or b1[2:10] != pkb[2:10] or not trusted.startswith("trusted comment: ")):
+        return False
+    pk = Ed25519PublicKey.from_public_bytes(pkb[10:])
+    try:
+        pk.verify(b1[10:], hashlib.blake2b(data, digest_size=64).digest())
+        pk.verify(glob, b1[10:] + trusted[len("trusted comment: "):].encode())
+    except InvalidSignature:
+        return False
+    return True
+
+
+def write_signature(path, raw, key):
+    sig_path = Path(str(path) + ".minisig")
+    tmp = Path(str(sig_path) + ".tmp")
+    tmp.write_text(sign_bytes(raw, key, Path(path).name), encoding="utf-8", newline="\n")
+    os.replace(tmp, sig_path)
+
+
+def app_public_key():
+    """PUBLIC_KEY embedded in the app's catalog.rs, or None."""
+    try:
+        m = re.search(r'PUBLIC_KEY:\s*&str\s*=\s*"([A-Za-z0-9+/=]+)"', APP_CATALOG_RS.read_text(encoding="utf-8"))
+        return m.group(1) if m else None
+    except OSError:
+        return None
+
+
+def gen_key(path=None):
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    path = Path(path) if path else key_path()
+    if path.exists():
+        print(f"refusing to overwrite existing key {path}", file=sys.stderr)
+        return 1
+    pw = _key_password("new key password (empty = unencrypted): ")
+    enc = serialization.BestAvailableEncryption(pw) if pw else serialization.NoEncryption()
+    key = Ed25519PrivateKey.generate()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, enc))
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+    print(f"key written to {path}")
+    print(f"public key (embed as PUBLIC_KEY in campp/src-tauri/src/runtime/catalog.rs):\n{public_key_line(key)}")
+    return 0
+
+
+def check_signature(path, key=None):
+    """Error string, or None if <path>.minisig verifies (the app's embedded key, else the key's public half)."""
+    pub = app_public_key() or (public_key_line(key) if key else None)
+    if not pub:
+        return "no public key to verify against (no signing key, no PUBLIC_KEY in catalog.rs)"
+    sig_path = Path(str(path) + ".minisig")
+    if not sig_path.is_file():
+        return f"signature missing: {sig_path}"
+    if not verify_sig(Path(path).read_bytes(), sig_path.read_text(encoding="utf-8"), pub):
+        return f"signature does not verify: {sig_path}"
+    return None
 
 
 def sha256_download(url, dest_dir):
@@ -617,6 +776,11 @@ def apply(path, data, nl, cands, yes=False, deep=False):
     if not todo:
         print("nothing to apply")
         return 0
+    try:
+        key = load_signing_key()  # FR-016: before any download or upload
+    except RuntimeError as ex:
+        print(f"  FAILED: {ex}")
+        return 1
     if any(COMPONENTS[c["component"]]["mirrored"] for c in todo):
         preflight_gh()  # fail before wasting downloads
     failed, changed = 0, []
@@ -651,11 +815,8 @@ def apply(path, data, nl, cands, yes=False, deep=False):
                 failed += 1
                 print(f"  FAILED {comp} {c['line']}: {ex}")
     if changed:  # atomic per run: one write of everything that succeeded
-        tmp_path = Path(path).with_suffix(".json.tmp")
-        tmp_path.write_bytes(dump_manifest(data, nl))
-        os.replace(tmp_path, path)
-        print(f"  written {path}")
-        errors = verify(path, changed, deep)
+        write_manifest(path, data, nl, key)
+        errors = verify(path, changed, deep, key)
         for e in errors:
             print(f"  VERIFY FAILED {e}")
         if not errors:
@@ -673,6 +834,11 @@ def mirror_existing(path, data, nl, only=None, yes=False, deep=False):
     the app's fallback. Idempotent: entries already on the mirror are skipped.
     """
     comps = [c for c, sp in COMPONENTS.items() if sp["mirrored"] and c in data["binaries"] and (not only or c in only)]
+    try:
+        key = load_signing_key()  # FR-016
+    except RuntimeError as ex:
+        print(f"  FAILED: {ex}")
+        return 1
     preflight_gh()
     failed, changed = 0, []
     with tempfile.TemporaryDirectory(prefix="campp-mirror-") as tmp:
@@ -713,11 +879,8 @@ def mirror_existing(path, data, nl, only=None, yes=False, deep=False):
                     for f in Path(tmp).iterdir():  # keep disk use to one entry at a time
                         f.unlink()
     if changed:
-        tmp_path = Path(path).with_suffix(".json.tmp")
-        tmp_path.write_bytes(dump_manifest(data, nl))
-        os.replace(tmp_path, path)
-        print(f"  written {path}")
-        errors = verify(path, changed, deep)
+        write_manifest(path, data, nl, key)
+        errors = verify(path, changed, deep, key)
         for err in errors:
             print(f"  VERIFY FAILED {err}")
         print("  verified" if not errors else "")
@@ -742,12 +905,15 @@ def all_urls(data):
     return out
 
 
-def verify(path, urls=None, deep=False):
+def verify(path, urls=None, deep=False, key=None):
     errors = []
     try:
         data = json.loads(Path(path).read_bytes().decode("utf-8"))
     except Exception as ex:
         return [f"manifest does not parse: {ex}"]
+    sig_err = check_signature(path, key)
+    if sig_err:
+        errors.append(sig_err)
     for name, comp in data["binaries"].items():
         n = sum(1 for e in comp["versions"] if e.get("selected"))
         if n != 1:
@@ -806,7 +972,35 @@ def main(argv=None):
     ap.add_argument("--deep", action="store_true", help="re-download and re-hash URLs during verify")
     ap.add_argument("--mirror-existing", action="store_true",
                     help="one-time: move current entries of mirrored components to the binaries repo (upstream kept as fallback)")
+    ap.add_argument("--gen-key", action="store_true", help="create the catalog signing key and print its public key")
+    ap.add_argument("--sign", action="store_true", help="re-sign --config as it is (after a hand edit)")
+    ap.add_argument("--sync-bundle", action="store_true",
+                    help="verify the signature, then copy the catalog to campp/src-tauri/runtime-config.json")
     a = ap.parse_args(argv)
+    if a.gen_key:
+        return gen_key()
+    if a.sign or a.sync_bundle:
+        try:
+            raw = Path(a.config).read_bytes()
+            json.loads(raw.decode("utf-8"))
+        except Exception as ex:
+            print(f"cannot read manifest {a.config}: {ex}", file=sys.stderr)
+            return 2
+        if a.sign:
+            try:
+                write_signature(a.config, raw, load_signing_key())
+            except RuntimeError as ex:
+                print(f"FAILED: {ex}", file=sys.stderr)
+                return 1
+            print(f"signed {a.config}")
+        if a.sync_bundle:
+            err = check_signature(a.config)
+            if err:
+                print(f"FAILED: {err}", file=sys.stderr)
+                return 1
+            BUNDLED_CONFIG.write_bytes(raw)
+            print(f"copied {a.config} -> {BUNDLED_CONFIG}")
+        return 0
     only = set(a.only.split(",")) if a.only else None
     if only and only - set(COMPONENTS):
         print(f"unknown component(s): {', '.join(sorted(only - set(COMPONENTS)))}", file=sys.stderr)

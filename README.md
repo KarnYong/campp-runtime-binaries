@@ -117,7 +117,7 @@ gh release upload v1.1.0 ./path/to/php-8.5.2-Win32-vs17-x64.zip
 
 ### 3. Update CAMPP Configuration
 
-Update `runtime-config.json` in the main CAMPP repository:
+Update `runtime-config.json` at the root of this repository (the signed catalog CAMPP fetches at startup; re-sign with `python scripts/update_runtimes.py --sign` after a hand edit):
 
 ```json
 {
@@ -176,7 +176,7 @@ When adding new binaries or updating versions:
 1. **Verify the source** - Only download from official sources
 2. **Test the binary** - Ensure it works on the target platform
 3. **Update the release notes** - Document what changed
-4. **Update CAMPP config** - Modify `runtime-config.json` accordingly
+4. **Update the catalog** - Modify `runtime-config.json` here, re-sign it, and push it together with `runtime-config.json.minisig`
 
 ## 📦 Component Sources
 
