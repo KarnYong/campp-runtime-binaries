@@ -330,6 +330,25 @@ def test_write_manifest_signs_exact_bytes():
         assert u.verify_sig(p.read_bytes(), Path(str(p) + ".minisig").read_text(), u.public_key_line(k))
 
 
+def test_signing_failure_writes_nothing():
+    class Broken:
+        def sign(self, _):
+            raise RuntimeError("hsm offline")
+        def public_key(self):
+            raise RuntimeError("hsm offline")
+    data, nl = u.load_manifest(MANIFEST)
+    with tempfile.TemporaryDirectory() as d:
+        p = Path(d) / "runtime-config.json"
+        p.write_bytes(b"old")
+        try:
+            u.write_manifest(p, data, nl, Broken())
+            raise AssertionError("expected failure")
+        except RuntimeError:
+            pass
+        assert p.read_bytes() == b"old"
+        assert not Path(str(p) + ".minisig").exists()
+
+
 def test_canonical_catalog_is_signed_by_app_key():
     assert u.check_signature(MANIFEST) is None, u.check_signature(MANIFEST)
     assert b"\r\n" not in MANIFEST.read_bytes()  # LF, so git can't rewrite signed bytes

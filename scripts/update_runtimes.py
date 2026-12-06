@@ -126,10 +126,11 @@ def dump_manifest(data, nl):
 def write_manifest(path, data, nl, key):
     """Atomic write of the manifest, then its signature over the exact bytes written (spec 007)."""
     raw = dump_manifest(data, nl)
+    sig = sign_bytes(raw, key, Path(path).name)  # FR-016: a signing failure writes nothing
     tmp_path = Path(path).with_suffix(".json.tmp")
     tmp_path.write_bytes(raw)
     os.replace(tmp_path, path)
-    write_signature(path, raw, key)
+    _write_sig(path, sig)
     print(f"  written + signed {path}")
 
 
@@ -229,11 +230,15 @@ def verify_sig(data, sig_text, pubkey_line):
     return True
 
 
-def write_signature(path, raw, key):
+def _write_sig(path, sig_text):
     sig_path = Path(str(path) + ".minisig")
     tmp = Path(str(sig_path) + ".tmp")
-    tmp.write_text(sign_bytes(raw, key, Path(path).name), encoding="utf-8", newline="\n")
+    tmp.write_text(sig_text, encoding="utf-8", newline="\n")
     os.replace(tmp, sig_path)
+
+
+def write_signature(path, raw, key):
+    _write_sig(path, sign_bytes(raw, key, Path(path).name))  # signs before touching disk
 
 
 def app_public_key():
