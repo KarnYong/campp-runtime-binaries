@@ -1,0 +1,677 @@
+{
+  "version": 1,
+  "placeholders": "{{name}} folder, {{db}} database, {{url}} site URL, {{webPort}}, {{dbName}} MySQL/MariaDB/PostgreSQL, {{dbPort}}, {{password}} password placeholder, {{describe}} what to build, {{db:mysql text|postgresql text}} per chosen database. `databases` lists what a template supports.",
+  "prompts": [
+    {
+      "id": "laravel",
+      "group": "PHP",
+      "label": "Laravel",
+      "requires": [
+        "php",
+        "composer"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a new Laravel app in the folder \"{{name}}\":",
+        "1. composer create-project laravel/laravel {{name}}",
+        "2. In .env set DB_CONNECTION={{db:mysql|pgsql}}, DB_HOST=127.0.0.1, DB_PORT={{dbPort}}, DB_DATABASE={{db}}, DB_USERNAME=root, DB_PASSWORD={{password}}; create the database \"{{db}}\"; run php artisan migrate.",
+        "3. Don't run php artisan serve: CAMPP already serves it (public/ is detected) at {{url}}.",
+        "4. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "laravel-react",
+      "group": "PHP",
+      "label": "Laravel + React (Inertia starter kit)",
+      "requires": [
+        "php",
+        "composer",
+        "node"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a new Laravel app with the React starter kit in the folder \"{{name}}\":",
+        "1. composer create-project laravel/react-starter-kit {{name}}",
+        "2. In .env set DB_CONNECTION={{db:mysql|pgsql}}, DB_HOST=127.0.0.1, DB_PORT={{dbPort}}, DB_DATABASE={{db}}, DB_USERNAME=root, DB_PASSWORD={{password}}; create the database \"{{db}}\"; run php artisan migrate.",
+        "3. npm install, then npm run build (or npm run dev while working on the frontend).",
+        "4. Don't run php artisan serve: CAMPP already serves it at {{url}}.",
+        "5. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "laravel-vue",
+      "group": "PHP",
+      "label": "Laravel + Vue (Inertia starter kit)",
+      "requires": [
+        "php",
+        "composer",
+        "node"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a new Laravel app with the Vue starter kit in the folder \"{{name}}\":",
+        "1. composer create-project laravel/vue-starter-kit {{name}}",
+        "2. In .env set DB_CONNECTION={{db:mysql|pgsql}}, DB_HOST=127.0.0.1, DB_PORT={{dbPort}}, DB_DATABASE={{db}}, DB_USERNAME=root, DB_PASSWORD={{password}}; create the database \"{{db}}\"; run php artisan migrate.",
+        "3. npm install, then npm run build (or npm run dev while working on the frontend).",
+        "4. Don't run php artisan serve: CAMPP already serves it at {{url}}.",
+        "5. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "laravel-livewire",
+      "group": "PHP",
+      "label": "Laravel + Livewire (starter kit)",
+      "requires": [
+        "php",
+        "composer",
+        "node"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a new Laravel app with the Livewire starter kit in the folder \"{{name}}\":",
+        "1. composer create-project laravel/livewire-starter-kit {{name}}",
+        "2. In .env set DB_CONNECTION={{db:mysql|pgsql}}, DB_HOST=127.0.0.1, DB_PORT={{dbPort}}, DB_DATABASE={{db}}, DB_USERNAME=root, DB_PASSWORD={{password}}; create the database \"{{db}}\"; run php artisan migrate.",
+        "3. npm install, then npm run build.",
+        "4. Don't run php artisan serve: CAMPP already serves it at {{url}}.",
+        "5. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "laravel-filament",
+      "group": "PHP",
+      "label": "Laravel + Filament admin panel",
+      "requires": [
+        "php",
+        "composer"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a Laravel app with a Filament admin panel in the folder \"{{name}}\":",
+        "1. composer create-project laravel/laravel {{name}}",
+        "2. In .env set DB_CONNECTION={{db:mysql|pgsql}}, DB_HOST=127.0.0.1, DB_PORT={{dbPort}}, DB_DATABASE={{db}}, DB_USERNAME=root, DB_PASSWORD={{password}}; create the database \"{{db}}\"; run php artisan migrate.",
+        "3. composer require filament/filament, then php artisan filament:install --panels, then create an admin user (php artisan make:filament-user).",
+        "4. The admin panel is at {{url}}/admin (CAMPP serves it; don't run php artisan serve).",
+        "5. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "laravel-api",
+      "group": "PHP",
+      "label": "Laravel API (no frontend)",
+      "requires": [
+        "php",
+        "composer"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a Laravel JSON API in the folder \"{{name}}\":",
+        "1. composer create-project laravel/laravel {{name}}, then php artisan install:api (Sanctum).",
+        "2. In .env set DB_CONNECTION={{db:mysql|pgsql}}, DB_HOST=127.0.0.1, DB_PORT={{dbPort}}, DB_DATABASE={{db}}, DB_USERNAME=root, DB_PASSWORD={{password}}; create the database \"{{db}}\"; run php artisan migrate.",
+        "3. Routes go in routes/api.php and are served at {{url}}/api/... by CAMPP (don't run php artisan serve). Add feature tests for each endpoint.",
+        "4. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "symfony",
+      "group": "PHP",
+      "label": "Symfony",
+      "requires": [
+        "php",
+        "composer"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a new Symfony web app in the folder \"{{name}}\":",
+        "1. composer create-project symfony/skeleton {{name}}, then cd {{name}} && composer require webapp",
+        "2. In .env.local set DATABASE_URL=\"{{db:mysql|postgresql}}://root:{{password}}@127.0.0.1:{{dbPort}}/{{db}}\" with serverVersion set to the {{dbName}} version; run php bin/console doctrine:database:create.",
+        "3. Don't run symfony serve: CAMPP already serves it (public/ is detected) at {{url}}.",
+        "4. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "codeigniter",
+      "group": "PHP",
+      "label": "CodeIgniter 4",
+      "requires": [
+        "php",
+        "composer"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a new CodeIgniter 4 app in the folder \"{{name}}\":",
+        "1. composer create-project codeigniter4/appstarter {{name}}",
+        "2. Copy env to .env; set CI_ENVIRONMENT = development, app.baseURL = '{{url}}/', and database.default.* to hostname 127.0.0.1, port {{dbPort}}, database {{db}}, username root, password {{password}}, DBDriver {{db:MySQLi|Postgre}}; create the database \"{{db}}\".",
+        "3. Don't run php spark serve: CAMPP already serves it (public/ is detected) at {{url}}.",
+        "4. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "slim",
+      "group": "PHP",
+      "label": "Slim (PHP micro framework API)",
+      "requires": [
+        "php",
+        "composer"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a Slim 4 API in the folder \"{{name}}\":",
+        "1. composer create-project slim/slim-skeleton {{name}}",
+        "2. Use PDO for the database \"{{db}}\" (create it if needed); keep the connection settings in one config file.",
+        "3. CAMPP serves it (public/ is detected) at {{url}}; don't start another server.",
+        "4. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "php",
+      "group": "PHP",
+      "label": "Plain PHP site",
+      "requires": [
+        "php"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a plain PHP site (no framework) in the folder \"{{name}}\" with an index.php entry point.",
+        "Use PDO with prepared statements for the database \"{{db}}\" (create it if needed). Escape all output.",
+        "CAMPP serves it at {{url}}; don't start another server.",
+        "Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "statamic",
+      "group": "PHP",
+      "label": "Statamic (Laravel CMS)",
+      "requires": [
+        "php",
+        "composer"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a Statamic site in the folder \"{{name}}\":",
+        "1. composer create-project statamic/statamic {{name}}",
+        "2. cd {{name}} && php please make:user to create a super user.",
+        "3. Content is stored in flat files by default; only set up the database (DB_* in .env, database \"{{db}}\") if I ask for it.",
+        "4. CAMPP serves it (public/ is detected) at {{url}}, control panel at {{url}}/cp. Don't run php artisan serve.",
+        "5. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "wordpress",
+      "group": "WordPress",
+      "label": "WordPress site",
+      "requires": [
+        "php"
+      ],
+      "databases": [
+        "mysql"
+      ],
+      "task": [
+        "Set up WordPress in the folder \"{{name}}\":",
+        "1. Download https://wordpress.org/latest.zip and extract it so {{name}}/index.php exists.",
+        "2. Create the database \"{{db}}\" and write wp-config.php for it (DB_HOST 127.0.0.1:{{dbPort}}, user root, password {{password}}), with fresh salts from https://api.wordpress.org/secret-key/1.1/salt/.",
+        "3. Tell me to finish the install at {{url}}. Then help with: {{describe}}"
+      ]
+    },
+    {
+      "id": "wordpress-plugin",
+      "group": "WordPress",
+      "label": "WordPress plugin",
+      "requires": [
+        "php"
+      ],
+      "databases": [],
+      "task": [
+        "Create a WordPress plugin in the existing WordPress site in the folder \"{{name}}\" (served by CAMPP at {{url}}):",
+        "1. Put it in {{name}}/wp-content/plugins/<plugin-slug>/ with a proper plugin header, a unique prefix for every function, class and option, nonces and capability checks on every form, and escaped output.",
+        "2. Tell me when to activate it in {{url}}/wp-admin/plugins.php.",
+        "3. The plugin should: {{describe}}"
+      ]
+    },
+    {
+      "id": "wordpress-theme",
+      "group": "WordPress",
+      "label": "WordPress block theme",
+      "requires": [
+        "php"
+      ],
+      "databases": [],
+      "task": [
+        "Create a WordPress block theme in the existing WordPress site in the folder \"{{name}}\" (served by CAMPP at {{url}}):",
+        "1. Put it in {{name}}/wp-content/themes/<theme-slug>/ with style.css, theme.json, templates/ and parts/.",
+        "2. Tell me when to activate it in {{url}}/wp-admin/themes.php.",
+        "3. The theme should look like: {{describe}}"
+      ]
+    },
+    {
+      "id": "woocommerce",
+      "group": "WordPress",
+      "label": "WooCommerce shop",
+      "requires": [
+        "php"
+      ],
+      "databases": [
+        "mysql"
+      ],
+      "task": [
+        "Set up a WordPress + WooCommerce shop in the folder \"{{name}}\":",
+        "1. Download https://wordpress.org/latest.zip and extract it so {{name}}/index.php exists.",
+        "2. Create the database \"{{db}}\" and write wp-config.php for it (DB_HOST 127.0.0.1:{{dbPort}}, user root, password {{password}}).",
+        "3. Download WP-CLI (https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar) and run it as php wp-cli.phar: core install with url {{url}}, then plugin install woocommerce --activate.",
+        "4. Tell me the admin login. Then set up the shop: {{describe}}"
+      ]
+    },
+    {
+      "id": "nextjs",
+      "group": "JavaScript",
+      "label": "Next.js",
+      "requires": [
+        "node"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a new Next.js app in the folder \"{{name}}\":",
+        "1. npx create-next-app@latest {{name}} --yes",
+        "2. It runs on its own dev server (cd {{name}} && npm run dev, http://localhost:3000), not through CAMPP's web server.",
+        "3. If it needs a database, use the {{dbName}} above (e.g. with Prisma, database \"{{db}}\").",
+        "4. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "nuxt",
+      "group": "JavaScript",
+      "label": "Nuxt (Vue)",
+      "requires": [
+        "node"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a new Nuxt app in the folder \"{{name}}\":",
+        "1. npm create nuxt@latest {{name}}",
+        "2. It runs on its own dev server (cd {{name}} && npm run dev, http://localhost:3000), not through CAMPP's web server.",
+        "3. If it needs a database, use the {{dbName}} above (database \"{{db}}\") from server routes.",
+        "4. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "react-vite",
+      "group": "JavaScript",
+      "label": "React + Vite",
+      "requires": [
+        "node"
+      ],
+      "databases": [],
+      "task": [
+        "Create a React + TypeScript app with Vite in the folder \"{{name}}\":",
+        "1. npm create vite@latest {{name}} -- --template react-ts, then cd {{name}} && npm install",
+        "2. Develop with npm run dev (http://localhost:5173). If it needs a backend, make a separate PHP API folder served by CAMPP at http://<folder>.localhost:{{webPort}} and enable CORS for localhost:5173.",
+        "3. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "vue-vite",
+      "group": "JavaScript",
+      "label": "Vue + Vite",
+      "requires": [
+        "node"
+      ],
+      "databases": [],
+      "task": [
+        "Create a Vue 3 + TypeScript app with Vite in the folder \"{{name}}\":",
+        "1. npm create vite@latest {{name}} -- --template vue-ts, then cd {{name}} && npm install",
+        "2. Develop with npm run dev (http://localhost:5173). If it needs a backend, make a separate PHP API folder served by CAMPP at http://<folder>.localhost:{{webPort}} and enable CORS for localhost:5173.",
+        "3. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "express-api",
+      "group": "JavaScript",
+      "label": "Express API (Node.js)",
+      "requires": [
+        "node"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a Node.js Express API in the folder \"{{name}}\":",
+        "1. mkdir {{name}} && cd {{name}} && npm init -y && npm install express {{db:mysql2|pg}}",
+        "2. Connect to the {{dbName}} above (database \"{{db}}\", create it if needed) with a {{db:mysql2|pg}} pool; read the settings from a .env file that's in .gitignore.",
+        "3. Run it with node --watch on port 3001 (CAMPP's web server doesn't serve Node apps).",
+        "4. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "sveltekit",
+      "group": "JavaScript",
+      "label": "SvelteKit",
+      "requires": [
+        "node"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a SvelteKit app (TypeScript) in the folder \"{{name}}\":",
+        "1. npx sv create {{name}}, then cd {{name}} && npm install",
+        "2. It runs on its own dev server (npm run dev, http://localhost:5173), not through CAMPP's web server.",
+        "3. If it needs a database, use the {{dbName}} above (database \"{{db}}\", e.g. with Drizzle: npx sv add drizzle).",
+        "4. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "astro",
+      "group": "JavaScript",
+      "label": "Astro (content site / blog)",
+      "requires": [
+        "node"
+      ],
+      "databases": [],
+      "task": [
+        "Create an Astro site in the folder \"{{name}}\":",
+        "1. npm create astro@latest {{name}}",
+        "2. It runs on its own dev server (cd {{name}} && npm run dev, http://localhost:4321), not through CAMPP's web server.",
+        "3. Prefer static pages and Markdown/MDX content collections; add a framework integration (React, Vue, Svelte) only where a page needs interactivity.",
+        "4. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "react-router",
+      "group": "JavaScript",
+      "label": "React Router (full-stack, formerly Remix)",
+      "requires": [
+        "node"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a full-stack React Router app in the folder \"{{name}}\":",
+        "1. npx create-react-router@latest {{name}}",
+        "2. It runs on its own dev server (cd {{name}} && npm run dev, http://localhost:5173), not through CAMPP's web server.",
+        "3. Load data in loaders and write it in actions. If it needs a database, use the {{dbName}} above (database \"{{db}}\", e.g. with Drizzle or Prisma).",
+        "4. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "angular",
+      "group": "JavaScript",
+      "label": "Angular",
+      "requires": [
+        "node"
+      ],
+      "databases": [],
+      "task": [
+        "Create an Angular app in the folder \"{{name}}\":",
+        "1. npx @angular/cli@latest new {{name}} (standalone components, routing, SCSS)",
+        "2. It runs on its own dev server (cd {{name}} && npm start, http://localhost:4200), not through CAMPP's web server.",
+        "3. If it needs a backend, make a separate PHP or Laravel API folder served by CAMPP at http://<folder>.localhost:{{webPort}} and enable CORS for localhost:4200.",
+        "4. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "svelte-vite",
+      "group": "JavaScript",
+      "label": "Svelte + Vite (single-page app)",
+      "requires": [
+        "node"
+      ],
+      "databases": [],
+      "task": [
+        "Create a Svelte + TypeScript single-page app with Vite in the folder \"{{name}}\":",
+        "1. npm create vite@latest {{name}} -- --template svelte-ts, then cd {{name}} && npm install",
+        "2. Develop with npm run dev (http://localhost:5173). If it needs a backend, make a separate PHP API folder served by CAMPP at http://<folder>.localhost:{{webPort}} and enable CORS for localhost:5173.",
+        "3. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "nestjs",
+      "group": "JavaScript",
+      "label": "NestJS API",
+      "requires": [
+        "node"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a NestJS API in the folder \"{{name}}\":",
+        "1. npx @nestjs/cli@latest new {{name}} --package-manager npm",
+        "2. Use the {{dbName}} above (database \"{{db}}\", create it if needed) with TypeORM or Prisma; keep the credentials in a .env file that's in .gitignore.",
+        "3. Run it with npm run start:dev on port 3001 (CAMPP's web server doesn't serve Node apps). Validate input with DTOs and class-validator.",
+        "4. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "adonisjs",
+      "group": "JavaScript",
+      "label": "AdonisJS (full-stack Node, Laravel-like)",
+      "requires": [
+        "node"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create an AdonisJS app in the folder \"{{name}}\":",
+        "1. npm init adonisjs@latest {{name}}, choosing {{dbName}} for the database.",
+        "2. In .env set DB_HOST=127.0.0.1, DB_PORT={{dbPort}}, DB_USER=root, DB_PASSWORD={{password}}, DB_DATABASE={{db}}; create the database \"{{db}}\"; run node ace migration:run.",
+        "3. Run it with node ace serve --hmr (http://localhost:3333), not through CAMPP's web server.",
+        "4. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "fastify",
+      "group": "JavaScript",
+      "label": "Fastify API",
+      "requires": [
+        "node"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a Node.js Fastify API (TypeScript) in the folder \"{{name}}\":",
+        "1. mkdir {{name}} && cd {{name}} && npm init -y && npm install fastify {{db:mysql2|pg}}",
+        "2. Connect to the {{dbName}} above (database \"{{db}}\", create it if needed) with a {{db:mysql2|pg}} pool; validate every route with JSON schemas; keep the settings in a .env file that's in .gitignore.",
+        "3. Run it on port 3001 (CAMPP's web server doesn't serve Node apps).",
+        "4. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "hono",
+      "group": "JavaScript",
+      "label": "Hono API (Node.js)",
+      "requires": [
+        "node"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a Hono API in the folder \"{{name}}\":",
+        "1. npm create hono@latest {{name}}, choosing the nodejs template, then cd {{name}} && npm install",
+        "2. Run it with npm run dev on port 3001 (CAMPP's web server doesn't serve Node apps).",
+        "3. If it needs a database, use the {{dbName}} above (database \"{{db}}\", with {{db:mysql2|pg}} or Drizzle).",
+        "4. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "strapi",
+      "group": "JavaScript",
+      "label": "Strapi (headless CMS)",
+      "requires": [
+        "node"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a Strapi headless CMS in the folder \"{{name}}\":",
+        "1. Create the database \"{{db}}\", then npx create-strapi@latest {{name}}, configured for the {{dbName}} above (client {{db:mysql|postgres}}, host 127.0.0.1, port {{dbPort}}, database {{db}}, user root, password {{password}}). Skip Strapi Cloud login.",
+        "2. Run it with npm run develop (admin at http://localhost:1337/admin), not through CAMPP's web server.",
+        "3. Then model the content: {{describe}}"
+      ]
+    },
+    {
+      "id": "payload",
+      "group": "JavaScript",
+      "label": "Payload CMS (Next.js + PostgreSQL)",
+      "requires": [
+        "node",
+        "postgresql"
+      ],
+      "databases": [
+        "postgresql"
+      ],
+      "task": [
+        "Create a Payload CMS app in the folder \"{{name}}\":",
+        "1. npx create-payload-app@latest {{name}}, choosing the blank template and the PostgreSQL adapter.",
+        "2. Set DATABASE_URI=postgres://root:{{password}}@127.0.0.1:{{dbPort}}/{{db}} in .env and create the database \"{{db}}\". PostgreSQL must be running in CAMPP.",
+        "3. Run it with npm run dev (admin at http://localhost:3000/admin), not through CAMPP's web server.",
+        "4. Then model the content: {{describe}}"
+      ]
+    },
+    {
+      "id": "nextjs-laravel",
+      "group": "Full-stack",
+      "label": "Next.js frontend + Laravel API",
+      "requires": [
+        "php",
+        "composer",
+        "node"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a two-part app: a Laravel API in \"{{name}}-api\" and a Next.js frontend in \"{{name}}-web\":",
+        "1. composer create-project laravel/laravel {{name}}-api, then php artisan install:api. In its .env set DB_CONNECTION={{db:mysql|pgsql}}, DB_HOST=127.0.0.1, DB_PORT={{dbPort}}, DB_DATABASE={{db}}, DB_USERNAME=root, DB_PASSWORD={{password}}; create the database \"{{db}}\"; run php artisan migrate. CAMPP serves it at http://{{name}}-api.localhost:{{webPort}}.",
+        "2. npx create-next-app@latest {{name}}-web --yes; it runs with npm run dev at http://localhost:3000. Call the API via NEXT_PUBLIC_API_URL=http://{{name}}-api.localhost:{{webPort}}/api and allow that origin in Laravel's CORS config.",
+        "3. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "vue-laravel",
+      "group": "Full-stack",
+      "label": "Vue frontend + Laravel API",
+      "requires": [
+        "php",
+        "composer",
+        "node"
+      ],
+      "databases": [
+        "mysql",
+        "postgresql"
+      ],
+      "task": [
+        "Create a two-part app: a Laravel API in \"{{name}}-api\" and a Vue + Vite frontend in \"{{name}}-web\":",
+        "1. composer create-project laravel/laravel {{name}}-api, then php artisan install:api. In its .env set DB_CONNECTION={{db:mysql|pgsql}}, DB_HOST=127.0.0.1, DB_PORT={{dbPort}}, DB_DATABASE={{db}}, DB_USERNAME=root, DB_PASSWORD={{password}}; create the database \"{{db}}\"; run php artisan migrate. CAMPP serves it at http://{{name}}-api.localhost:{{webPort}}.",
+        "2. npm create vite@latest {{name}}-web -- --template vue-ts; it runs with npm run dev at http://localhost:5173. Call the API at http://{{name}}-api.localhost:{{webPort}}/api and allow that origin in Laravel's CORS config.",
+        "3. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "static",
+      "group": "Web",
+      "label": "Static site (HTML, CSS, JavaScript)",
+      "requires": [],
+      "databases": [],
+      "task": [
+        "Create a static website in the folder \"{{name}}\" with index.html, css/ and js/: no build step, no frameworks, plain modern HTML, CSS and JavaScript.",
+        "CAMPP serves it at {{url}}; don't start another server. Make it responsive and accessible (semantic HTML, alt text, keyboard focus).",
+        "Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "electron",
+      "group": "Desktop & mobile",
+      "label": "Electron desktop app",
+      "requires": [
+        "node"
+      ],
+      "databases": [],
+      "task": [
+        "Create an Electron desktop app in the folder \"{{name}}\":",
+        "1. npx create-electron-app@latest {{name}} --template=vite-typescript",
+        "2. Run it with npm start. Keep contextIsolation on and expose only what the renderer needs through the preload script.",
+        "3. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "expo",
+      "group": "Desktop & mobile",
+      "label": "Expo (React Native mobile app)",
+      "requires": [
+        "node"
+      ],
+      "databases": [],
+      "task": [
+        "Create a React Native app with Expo in the folder \"{{name}}\":",
+        "1. npx create-expo-app@latest {{name}}",
+        "2. Run it with npx expo start and open it in Expo Go on my phone.",
+        "3. If it needs a backend, make a PHP or Laravel API folder served by CAMPP. A phone can't open localhost: use this computer's LAN IP address and port {{webPort}}, and remind me to make CAMPP reachable from other devices (Settings > Network).",
+        "4. Then build: {{describe}}"
+      ]
+    },
+    {
+      "id": "chrome-extension",
+      "group": "Desktop & mobile",
+      "label": "Chrome extension",
+      "requires": [],
+      "databases": [],
+      "task": [
+        "Create a Chrome extension (Manifest V3) in the folder \"{{name}}\": manifest.json, a service worker, and a popup in plain HTML/CSS/JavaScript, asking for the fewest permissions possible.",
+        "Tell me how to load it unpacked from chrome://extensions.",
+        "The extension should: {{describe}}"
+      ]
+    }
+  ]
+}

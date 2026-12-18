@@ -1,3 +1,5 @@
 # Signed catalog: bytes must match the signature exactly (spec 007)
 runtime-config.json -text
 runtime-config.json.minisig -text
+agent-prompts.json -text
+agent-prompts.json.minisig -text
