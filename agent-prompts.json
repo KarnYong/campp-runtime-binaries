@@ -8,67 +8,83 @@
     },
     {
       "code": "th",
-      "name": "Thai (ภาษาไทย)"
+      "name": "Thai (ภาษาไทย)",
+      "line": "ช่วยตอบเป็นภาษาไทย และเขียนข้อความที่ผู้ใช้เห็นในแอปเป็นภาษาไทย เว้นแต่ฉันจะบอกเป็นอย่างอื่น ส่วนโค้ด คำสั่ง ชื่อไฟล์ และชื่อตัวแปรให้ใช้ภาษาอังกฤษ"
     },
     {
       "code": "zh-CN",
-      "name": "Simplified Chinese (简体中文)"
+      "name": "Simplified Chinese (简体中文)",
+      "line": "请用简体中文和我交流，应用中面向用户的文字也用简体中文，除非我另有说明。代码、命令、文件名和标识符保持英文。"
     },
     {
       "code": "zh-TW",
-      "name": "Traditional Chinese (繁體中文)"
+      "name": "Traditional Chinese (繁體中文)",
+      "line": "請用繁體中文和我溝通，應用程式中給使用者看的文字也用繁體中文，除非我另有說明。程式碼、指令、檔案名稱和識別名稱維持英文。"
     },
     {
       "code": "ja",
-      "name": "Japanese (日本語)"
+      "name": "Japanese (日本語)",
+      "line": "日本語で返答してください。アプリのユーザー向けテキストも、特に指示がない限り日本語で書いてください。コード、コマンド、ファイル名、識別子は英語のままにしてください。"
     },
     {
       "code": "ko",
-      "name": "Korean (한국어)"
+      "name": "Korean (한국어)",
+      "line": "한국어로 답해 주세요. 따로 말하지 않는 한 앱의 사용자용 텍스트도 한국어로 작성해 주세요. 코드, 명령어, 파일 이름, 식별자는 영어로 유지해 주세요."
     },
     {
       "code": "vi",
-      "name": "Vietnamese (Tiếng Việt)"
+      "name": "Vietnamese (Tiếng Việt)",
+      "line": "Hãy trả lời tôi bằng tiếng Việt, và viết nội dung hiển thị cho người dùng trong ứng dụng bằng tiếng Việt trừ khi tôi nói khác. Giữ code, lệnh, tên file và định danh bằng tiếng Anh."
     },
     {
       "code": "id",
-      "name": "Indonesian (Bahasa Indonesia)"
+      "name": "Indonesian (Bahasa Indonesia)",
+      "line": "Balas saya dalam Bahasa Indonesia, dan tulis teks yang dilihat pengguna di aplikasi dalam Bahasa Indonesia kecuali saya bilang lain. Biarkan kode, perintah, nama file, dan identifier tetap dalam bahasa Inggris."
     },
     {
       "code": "ms",
-      "name": "Malay (Bahasa Melayu)"
+      "name": "Malay (Bahasa Melayu)",
+      "line": "Balas saya dalam Bahasa Melayu, dan tulis teks yang dilihat pengguna dalam aplikasi dalam Bahasa Melayu melainkan saya kata sebaliknya. Kekalkan kod, arahan, nama fail dan pengecam dalam bahasa Inggeris."
     },
     {
       "code": "lo",
-      "name": "Lao (ພາສາລາວ)"
+      "name": "Lao (ພາສາລາວ)",
+      "line": "ກະລຸນາຕອບເປັນພາສາລາວ ແລະ ຂຽນຂໍ້ຄວາມທີ່ຜູ້ໃຊ້ເຫັນໃນແອັບເປັນພາສາລາວ ເວັ້ນເສຍແຕ່ຂ້ອຍຈະບອກເປັນຢ່າງອື່ນ. ໂຄດ, ຄຳສັ່ງ, ຊື່ໄຟລ໌ ແລະ ຊື່ຕົວແປ ໃຫ້ໃຊ້ພາສາອັງກິດ."
     },
     {
       "code": "km",
-      "name": "Khmer (ភាសាខ្មែរ)"
+      "name": "Khmer (ភាសាខ្មែរ)",
+      "line": "សូមឆ្លើយជាភាសាខ្មែរ ហើយសរសេរអត្ថបទដែលអ្នកប្រើឃើញក្នុងកម្មវិធីជាភាសាខ្មែរ លុះត្រាតែខ្ញុំប្រាប់ផ្សេង។ រក្សាកូដ ពាក្យបញ្ជា ឈ្មោះឯកសារ និងឈ្មោះអថេរជាភាសាអង់គ្លេស។"
     },
     {
       "code": "my",
-      "name": "Burmese (မြန်မာဘာသာ)"
+      "name": "Burmese (မြန်မာဘာသာ)",
+      "line": "မြန်မာဘာသာဖြင့် ပြန်ဖြေပေးပါ။ ကျွန်ုပ် အခြားနည်း မပြောလျှင် app ထဲတွင် အသုံးပြုသူမြင်ရသော စာသားများကိုလည်း မြန်မာဘာသာဖြင့် ရေးပါ။ code၊ command၊ ဖိုင်အမည်နှင့် identifier များကို အင်္ဂလိပ်လို ထားပါ။"
     },
     {
       "code": "hi",
-      "name": "Hindi (हिन्दी)"
+      "name": "Hindi (हिन्दी)",
+      "line": "कृपया मुझसे हिन्दी में बात करें, और जब तक मैं कुछ और न कहूँ, ऐप में यूज़र को दिखने वाला टेक्स्ट भी हिन्दी में लिखें। कोड, कमांड, फ़ाइल नाम और identifiers अंग्रेज़ी में ही रखें।"
     },
     {
       "code": "es",
-      "name": "Spanish (Español)"
+      "name": "Spanish (Español)",
+      "line": "Respóndeme en español y escribe en español los textos que ve el usuario en la app, salvo que te diga otra cosa. Mantén en inglés el código, los comandos, los nombres de archivo y los identificadores."
     },
     {
       "code": "pt-BR",
-      "name": "Brazilian Portuguese (Português)"
+      "name": "Brazilian Portuguese (Português)",
+      "line": "Fale comigo em português do Brasil e escreva em português os textos que o usuário vê no app, a menos que eu diga o contrário. Mantenha código, comandos, nomes de arquivos e identificadores em inglês."
     },
     {
       "code": "fr",
-      "name": "French (Français)"
+      "name": "French (Français)",
+      "line": "Réponds-moi en français et écris en français les textes visibles par l'utilisateur dans l'application, sauf indication contraire. Garde le code, les commandes, les noms de fichiers et les identifiants en anglais."
     },
     {
       "code": "de",
-      "name": "German (Deutsch)"
+      "name": "German (Deutsch)",
+      "line": "Antworte mir auf Deutsch und schreibe die für Nutzer sichtbaren Texte der App auf Deutsch, sofern ich nichts anderes sage. Code, Befehle, Dateinamen und Bezeichner bleiben auf Englisch."
     }
   ],
   "language_line": "Talk to me in {{language}}, and write the app's user-facing text in it unless I say otherwise. Keep code, commands, file names and identifiers in English.",
