@@ -508,6 +508,32 @@ def files_composer(line):
     return {"url": {"version": v, "url": url, "sha256_url": url + ".sha256sum"}}
 
 
+@functools.lru_cache(None)
+def _node_lts():
+    return tuple(r["version"].lstrip("v") for r in get_json("https://nodejs.org/dist/index.json") if r["lts"])
+
+
+NODE_SUFFIX = {"windowsX64": "win-x64.zip", "windowsArm64": "win-arm64.zip",
+               "linuxX64": "linux-x64.tar.gz", "linuxArm64": "linux-arm64.tar.gz",
+               "macOSX64": "darwin-x64.tar.gz", "macOSArm64": "darwin-arm64.tar.gz"}
+
+
+def files_node(line):
+    """Newest LTS release of a Node.js major; SHA-256 from SHASUMS256.txt, anchored to the file name."""
+    vs = [v for v in _node_lts() if line_of(v, 1) == line]
+    if not vs:
+        raise NotListed("not an LTS line")
+    v = max(vs, key=vkey)
+    base = f"https://nodejs.org/dist/v{v}/"
+    sums = dict(reversed(ln.split()) for ln in get_text(base + "SHASUMS256.txt").splitlines() if len(ln.split()) == 2)
+    out = {}
+    for p, s in NODE_SUFFIX.items():
+        name = f"node-v{v}-{s}"
+        if name in sums:
+            out[p] = {"version": v, "url": base + name, "sha256": sums[name]}
+    return out
+
+
 ALL6 = ["windowsX64", "windowsArm64", "linuxX64", "linuxArm64", "macOSX64", "macOSArm64"]
 
 COMPONENTS = {
@@ -531,6 +557,8 @@ COMPONENTS = {
                   files=files_ngrok, versions=_ngrok),
     "composer": dict(width=1, mirrored=True, single_file=True, platforms=["url"], reuse={},
                      files=files_composer, versions=lambda: [_composer_versions()["2"][0]["version"]]),
+    # LTS lines only, straight from nodejs.org (MIT, reliable CDN): not mirrored.
+    "node": dict(width=1, mirrored=False, platforms=ALL6, reuse={}, files=files_node, versions=lambda: list(_node_lts())),
     # Must stay after "php": apply() re-checks it once php is staged.
     "php_cli": dict(width=2, mirrored=True, platforms=list(STATIC_PLAT), reuse={},
                     files=files_php_cli, versions=lambda: []),
@@ -980,7 +1008,7 @@ def main(argv=None):
     ap.add_argument("--gen-key", action="store_true", help="create the catalog signing key and print its public key")
     ap.add_argument("--sign", action="store_true", help="re-sign --config as it is (after a hand edit)")
     ap.add_argument("--sync-bundle", action="store_true",
-                    help="verify the signature, then copy the catalog to campp/src-tauri/runtime-config.json")
+                    help="verify the signature, then copy --config (catalog or agent-prompts.json) into campp/src-tauri/")
     a = ap.parse_args(argv)
     if a.gen_key:
         return gen_key()
@@ -1003,8 +1031,9 @@ def main(argv=None):
             if err:
                 print(f"FAILED: {err}", file=sys.stderr)
                 return 1
-            BUNDLED_CONFIG.write_bytes(raw)
-            print(f"copied {a.config} -> {BUNDLED_CONFIG}")
+            dest = BUNDLED_CONFIG.with_name(Path(a.config).name)  # same name in the app
+            dest.write_bytes(raw)
+            print(f"copied {a.config} -> {dest}")
         return 0
     only = set(a.only.split(",")) if a.only else None
     if only and only - set(COMPONENTS):

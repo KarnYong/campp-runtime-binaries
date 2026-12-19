@@ -33,6 +33,7 @@ Safe checksum sources (genuine per-file SHA-256): PostgreSQL `.sha256` sidecars,
 | **Adminer** | `github.com/vrana/adminer/releases` | single php file | **Yes** — tag `adminer-<ver>` | hash yourself |
 | **Composer** | `getcomposer.org/download/<v>/composer.phar` (versions: `getcomposer.org/versions`) | universal phar | **Yes** — tag `composer-<ver>` | `.sha256sum` sidecar + hash yourself |
 | **PHP CLI** (`php_cli`) | static-php `php-<v>-cli-{linux,macos}-{x86_64,aarch64}.tar.gz` | Linux + macOS only (Windows uses `php.exe` from the PHP zip) | **Yes** — tag `php_cli-<ver>` | hash yourself. **Version must equal the php entry's php-fpm file version**; ids match the `php` ids. The script pins it automatically. |
+| **Node.js** (`node`) | `nodejs.org/dist/v<v>/node-v<v>-{win-x64,win-arm64}.zip`, `-{linux,darwin}-{x64,arm64}.tar.gz`; versions: `nodejs.org/dist/index.json` | all 6 | No — direct URL | `SHASUMS256.txt` (real SHA-256) anchored to the exact file name; the script also hashes the bytes. **LTS lines only** (ids `node-<major>`); the newest Active LTS is the default. App needs >= 0.7.0 (`min_app_version`). |
 | **ngrok** | `bin.ngrok.com` | all 5 | **Never** — proprietary, no redistribution | n/a (no checksum field) |
 
 **DB platform split (keep it):** MySQL serves Windows + macOS, MariaDB serves Linux **and Windows** (on Windows the user picks MySQL or MariaDB; MySQL is the default). PostgreSQL serves all five. Linux MySQL is out: it needs the system `libaio`.
@@ -136,6 +137,18 @@ The app only uses an online/cached catalog whose minisign signature verifies aga
 - **Before a CAMPP release**: `python scripts/update_runtimes.py --sync-bundle` (verifies, then copies the catalog into the app), commit in `campp/`.
 - **Line endings**: the catalog is LF and `.gitattributes` marks it `-text`, so git can't rewrite the signed bytes. Keep it that way.
 - Needs the `cryptography` Python package (signing only).
+
+---
+
+## AI agent prompt list (`agent-prompts.json`)
+
+The templates behind CAMPP's **AI prompt** (sidebar) / Sites > **Generate AI prompt** (Reload list fetches them). Same trust as the catalog: signed with the catalog key, and the app ignores an unsigned or tampered list. These prompts are pasted into agents that run commands, so review every edit as code.
+
+- Format v1: `{"version": 1, "prompts": [{"id", "group", "label", "requires": ["php"|"composer"|"node"|"postgresql"], "databases": ["mysql"|"postgresql"], "task": [lines]}]}`. `group` is the dialog's Category picker; `databases` lists what the task supports (empty = no DB; PostgreSQL is offered only when installed). Placeholders in `task`: `{{name}} {{db}} {{url}} {{webPort}} {{dbName}} {{dbPort}} {{password}} {{describe}}` (dbName/dbPort/password follow the chosen database) and `{{db:mysql text|postgresql text}}`, e.g. `DB_CONNECTION={{db:mysql|pgsql}}`. Never build the file with Python `str.format`: it turns `{{x}}` into `{x}`.
+- Languages (optional, newer apps): `frame` holds the prompt's fixed English sentences (`intro`, `projects`, `path`, `mysql`, `pgsql`, `ports`, `missing`, `outro`, `describe`, `passwordMysql`, `passwordPg`, with `{{placeholders}}`); `languages: [{code, name, line, frame}]` lists the prompt languages, each with its native first line and translated frame; each prompt's `tasks: {code: [lines]}` translates `task` line for line. A prompt is fully in a language only when that template has `tasks[code]`; otherwise it stays English with a reply-in-that-language line on top. Translations must keep every `{{placeholder}}`, command, path, env line and URL byte-for-byte; when adding a template, translate it for every language (or leave `tasks` out and it falls back to English). The app adds the environment facts (paths, versions, ports) itself. The app fills `{{password}}` with the user's real local root password at runtime; never put real secrets in the list itself.
+- After editing: `python scripts/update_runtimes.py --sign --config agent-prompts.json`, commit `agent-prompts.json` + `.minisig` together, push `main`.
+- Before a CAMPP release: `python scripts/update_runtimes.py --sync-bundle --config agent-prompts.json` (copies the built-in fallback to `campp/src-tauri/agent-prompts.json`).
+- A breaking format change goes to `agent-prompts-v2.json`, never into v1.
 
 ---
 
